@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>英语带读 - 网页控制端（公开版）</title>
+    <style>
+      :root {
+        --bg: #0b1220;
+        --card: #111a2e;
+        --text: #e8eefc;
+        --muted: rgba(232, 238, 252, 0.7);
+        --line: rgba(232, 238, 252, 0.12);
+        --primary: #4f8cff;
+        --danger: #ff4d4f;
+        --ok: #2ecc71;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+        background: radial-gradient(1000px 600px at 20% 0%, rgba(79, 140, 255, 0.28), transparent 55%),
+                    radial-gradient(900px 500px at 100% 20%, rgba(46, 204, 113, 0.18), transparent 60%),
+                    var(--bg);
+        color: var(--text);
+      }
+      .wrap { max-width: 980px; margin: 0 auto; padding: 28px 18px 60px; }
+      .header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+      h1 { margin: 0; font-size: 20px; letter-spacing: 0.2px; }
+      .sub { margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.6; max-width: 760px; }
+      .badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 8px 10px; border: 1px solid var(--line);
+        border-radius: 999px; color: var(--muted); font-size: 12px;
+        background: rgba(17, 26, 46, 0.6);
+      }
+      .dot { width: 8px; height: 8px; border-radius: 999px; background: #999; }
+      .grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 16px; }
+      @media (min-width: 900px) {
+        .grid { grid-template-columns: 1.2fr 0.8fr; }
+      }
+      .card {
+        background: rgba(17, 26, 46, 0.82);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        backdrop-filter: blur(8px);
+      }
+      .row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+      @media (min-width: 720px) {
+        .row.two { grid-template-columns: 1fr 1fr; }
+        .row.three { grid-template-columns: 1fr 1fr 1fr; }
+      }
+      label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+      input, select, textarea {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid rgba(232, 238, 252, 0.16);
+        background: rgba(11, 18, 32, 0.7);
+        color: var(--text);
+        padding: 10px 12px;
+        outline: none;
+      }
+      textarea { min-height: 90px; resize: vertical; }
+      input:focus, select:focus, textarea:focus { border-color: rgba(79, 140, 255, 0.8); }
+      .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+      button {
+        border: 0;
+        border-radius: 12px;
+        padding: 11px 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .primary { background: var(--primary); color: #071022; }
+      .ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+      .danger { background: rgba(255, 77, 79, 0.12); color: #ffb3b4; border: 1px solid rgba(255, 77, 79, 0.28); }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+      .status {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: rgba(11, 18, 32, 0.55);
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .clickable {
+        cursor: pointer;
+        user-select: none;
+        transition: border-color 160ms ease, background 160ms ease;
+      }
+      .clickable:hover {
+        border-color: rgba(79, 140, 255, 0.65);
+        background: rgba(11, 18, 32, 0.68);
+      }
+      .hint { margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+      .warn { color: #ffd666; }
+      code { background: rgba(255,255,255,0.06); padding: 1px 6px; border-radius: 8px; }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        padding: 10px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(232, 238, 252, 0.14);
+        background: rgba(17, 26, 46, 0.92);
+        color: var(--text);
+        font-size: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 180ms ease, transform 180ms ease;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(-6px);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="header">
+        <div>
+          <h1>英语带读 - 网页控制端（公开版，单文件）</h1>
+          <div class="sub">
+            直接打开即可使用。向巴法云接口 <code class="mono">/va/postJsonMsg</code> 推送消息到 topic。<br/>
+            <span class="warn">公开版不会内置/保存 uid</span>，需要你每次输入私钥（避免泄露）。<br/>
+            如果浏览器阻止跨域请求（CORS），请改用下方生成的 <code class="mono">curl</code> 命令发送。
+          </div>
+        </div>
+        <div class="badge" title="浏览器网络连通性（不代表接口一定可用）">
+          <span class="dot" id="netDot"></span>
+          <span id="netText">检测网络中…</span>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="row two">
+            <div>
+              <label>巴法云私钥（uid）</label>
+              <input id="uid" class="mono" placeholder="在巴法云控制台复制私钥粘贴到这里" />
+            </div>
+            <div>
+              <label>Topic</label>
+              <input id="topic" class="mono" value="home" />
+            </div>
+          </div>
+
+          <div class="row two" style="margin-top: 10px;">
+            <div>
+              <label>英文（text）</label>
+              <textarea id="text" placeholder="例如：sit up straight"></textarea>
+            </div>
+            <div>
+              <label>中文翻译（translation，可选）</label>
+              <textarea id="translation" placeholder="例如：坐直"></textarea>
+            </div>
+          </div>
+
+          <div class="row three" style="margin-top: 10px;">
+            <div>
+              <label>Repeat（重复次数）</label>
+              <input id="repeat" type="number" min="1" max="50" value="3" />
+            </div>
+            <div>
+              <label>Pause（每遍停顿秒）</label>
+              <input id="pause" type="number" min="0" max="20" value="2" />
+            </div>
+            <div>
+              <label>Mode（朗读模式）</label>
+              <select id="mode">
+                <option value="enOnly">仅英文</option>
+                <option value="enThenZh" selected>英文→中文</option>
+                <option value="zhThenEn">中文→英文</option>
+                <option value="enLoopZhOnce">英文循环，中文最后1次</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btns">
+            <button class="primary" id="sendBtn">发送</button>
+            <button class="ghost" id="saveBtn">保存配置（不含 uid）</button>
+            <button class="danger" id="clearBtn">清空输入</button>
+          </div>
+
+          <div class="status mono" id="status">就绪</div>
+
+          <div class="hint">
+            <div><span class="warn">CORS 提示：</span>若提示 <code class="mono">Failed to fetch</code> 或被拦截，复制下方 curl 在终端执行即可。</div>
+            <div class="status mono clickable" id="curlBox" title="点击复制 curl"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div style="font-weight:800;">最近发送</div>
+            <button class="ghost" id="clearHistoryBtn">清空记录</button>
+          </div>
+          <div class="status mono" id="historyBox" style="min-height: 220px;"></div>
+          <div class="hint">
+            - 历史只保存在浏览器本地（LocalStorage）<br/>
+            - 本页面不会保存 uid
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const API = "https://apis.bemfa.com/va/postJsonMsg";
+      const LS_KEY = "dudu_bemfa_web_sender_public_v1";
+
+      const $ = (id) => document.getElementById(id);
+      const uidEl = $("uid");
+      const topicEl = $("topic");
+      const textEl = $("text");
+      const translationEl = $("translation");
+      const repeatEl = $("repeat");
+      const pauseEl = $("pause");
+      const modeEl = $("mode");
+      const statusEl = $("status");
+      const curlBox = $("curlBox");
+      const historyBox = $("historyBox");
+
+      const toastEl = document.createElement("div");
+      toastEl.className = "toast";
+      document.body.appendChild(toastEl);
+
+      const netDot = $("netDot");
+      const netText = $("netText");
+      function updateNetBadge() {
+        const online = navigator.onLine;
+        netDot.style.background = online ? "#2ecc71" : "#ff4d4f";
+        netText.textContent = online ? "网络在线" : "网络离线";
+      }
+      window.addEventListener("online", updateNetBadge);
+      window.addEventListener("offline", updateNetBadge);
+      updateNetBadge();
+
+      function loadSaved() {
+        try {
+          const raw = localStorage.getItem(LS_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          topicEl.value = data.topic ?? "home";
+          repeatEl.value = data.repeat ?? 3;
+          pauseEl.value = data.pause ?? 2;
+          modeEl.value = data.mode ?? "enThenZh";
+          renderHistory(data.history ?? []);
+        } catch (_) {}
+      }
+
+      function saveSaved(patch = {}) {
+        const raw = localStorage.getItem(LS_KEY);
+        const base = raw ? JSON.parse(raw) : {};
+        const next = { ...base, ...patch };
+        localStorage.setItem(LS_KEY, JSON.stringify(next));
+      }
+
+      function addHistory(item) {
+        const raw = localStorage.getItem(LS_KEY);
+        const base = raw ? JSON.parse(raw) : {};
+        const history = Array.isArray(base.history) ? base.history : [];
+        history.unshift(item);
+        const sliced = history.slice(0, 50);
+        saveSaved({ history: sliced });
+        renderHistory(sliced);
+      }
+
+      function renderHistory(history) {
+        if (!history.length) {
+          historyBox.textContent = "（无）";
+          return;
+        }
+        historyBox.textContent = history.map((h) => {
+          return `[${h.time}] ${h.text}${h.translation ? " / " + h.translation : ""} (r=${h.repeat}, p=${h.pause}, m=${h.mode}) -> ${h.ok ? "OK" : "FAIL"}`;
+        }).join("\\n");
+      }
+
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastEl._t);
+        toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 1200);
+      }
+
+      async function copyToClipboard(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("已复制到剪贴板");
+          return true;
+        } catch (_) {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          toast(ok ? "已复制到剪贴板" : "复制失败");
+          return ok;
+        }
+      }
+
+      function buildPayload() {
+        const uid = uidEl.value.trim();
+        const topic = topicEl.value.trim() || "home";
+        const text = textEl.value.trim();
+        const translation = translationEl.value.trim();
+        const repeat = Math.max(1, parseInt(repeatEl.value || "1", 10));
+        const pause = Math.max(0, parseInt(pauseEl.value || "0", 10));
+        const mode = modeEl.value;
+        if (!uid) throw new Error("uid 不能为空");
+        if (!text) throw new Error("英文 text 不能为空");
+        const msgObj = { text, repeat, pause, mode };
+        if (translation) msgObj.translation = translation;
+        return { uid, topic, type: 1, msg: JSON.stringify(msgObj) };
+      }
+
+      function buildCurl(bodyObj) {
+        const body = JSON.stringify(bodyObj).replaceAll("'", "'\\''");
+        return `curl -sS -X POST '${API}' \\\n  -H 'Content-Type: application/json; charset=utf-8' \\\n  -d '${body}'`;
+      }
+
+      async function send() {
+        statusEl.textContent = "发送中…";
+        try {
+          const body = buildPayload();
+          curlBox.textContent = buildCurl(body);
+          const resp = await fetch(API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json; charset=utf-8" },
+            body: JSON.stringify(body),
+          });
+          const text = await resp.text();
+          const ok = resp.ok;
+          statusEl.textContent = `HTTP ${resp.status}\\n${text}`;
+          addHistory({
+            time: new Date().toLocaleString(),
+            text: JSON.parse(body.msg).text,
+            translation: JSON.parse(body.msg).translation || "",
+            repeat: JSON.parse(body.msg).repeat,
+            pause: JSON.parse(body.msg).pause,
+            mode: JSON.parse(body.msg).mode,
+            ok,
+          });
+        } catch (e) {
+          statusEl.textContent = `发送失败：${e.message || e}`;
+        }
+      }
+
+      $("sendBtn").addEventListener("click", send);
+      $("saveBtn").addEventListener("click", () => {
+        saveSaved({
+          topic: topicEl.value.trim() || "home",
+          repeat: parseInt(repeatEl.value || "3", 10),
+          pause: parseInt(pauseEl.value || "2", 10),
+          mode: modeEl.value,
+        });
+        statusEl.textContent = "已保存到本地（不含 uid）";
+      });
+      $("clearBtn").addEventListener("click", () => {
+        textEl.value = "";
+        translationEl.value = "";
+        statusEl.textContent = "已清空输入";
+      });
+      $("clearHistoryBtn").addEventListener("click", () => {
+        saveSaved({ history: [] });
+        renderHistory([]);
+        statusEl.textContent = "已清空发送记录";
+      });
+
+      loadSaved();
+      curlBox.textContent = "（发送后自动生成）";
+      curlBox.addEventListener("click", () => {
+        const text = curlBox.textContent.trim();
+        if (!text || text === "（发送后自动生成）") {
+          toast("暂无 curl 可复制");
+          return;
+        }
+        copyToClipboard(text);
+      });
+    </script>
+  </body>
+</html>
+
